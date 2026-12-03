@@ -50,27 +50,32 @@ public class LessonService {
         return mapToResponse(lesson);
     }
 
-    @Transactional
-    public LessonResponse updateLesson(Long id, LessonRequest request, CustomUserDetails currentUser) {
+        @Transactional
+        public LessonResponse updateLesson(Long id, LessonRequest request, CustomUserDetails currentUser) {
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson not found with id: " + id));
 
-        // Запрещаем менять ID курса у существующего урока во избежание путаницы прав
+        // Запрещаем менять ID курса у существующего урока
         if (!lesson.getCourseId().equals(request.getCourseId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot change course ID for existing lesson");
         }
 
         validateAccess(lesson.getCourseId(), currentUser);
 
+        // Сравниваем версию из базы с версией, которую прислал клиент в JSON
+        if (request.getVersion() != null && !lesson.getVersion().equals(request.getVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Конфликт версий");
+        }
+
         lesson.setTitle(request.getTitle());
         lesson.setContent(request.getContent());
 
         try {
-            // При вызове save() Hibernate проверит поле @Version
+            // saveAndFlush нужен, чтобы Hibernate сразу сделал UPDATE и проверил версию в БД
             Lesson updated = lessonRepository.saveAndFlush(lesson);
             return mapToResponse(updated);
         } catch (jakarta.persistence.OptimisticLockException | org.springframework.orm.ObjectOptimisticLockingFailureException e) {
-            // В случае конфликта версий возвращаем HTTP 409 Conflict
+            // Этот блок сработает, если два пользователя нажали "Сохранить" ОДНОВРЕМЕННО (в одну миллисекунду)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Данные были изменены другим пользователем. Обновите страницу.");
         }
     }

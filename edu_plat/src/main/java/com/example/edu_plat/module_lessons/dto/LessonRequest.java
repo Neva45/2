@@ -12,6 +12,8 @@ public class LessonRequest {
 
     private String content;
 
+    private Long version;
+
     public Long getCourseId() { return courseId; }
     public void setCourseId(Long courseId) { this.courseId = courseId; }
 
@@ -20,4 +22,7 @@ public class LessonRequest {
 
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 }

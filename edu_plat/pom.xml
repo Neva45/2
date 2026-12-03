@@ -139,6 +139,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
                 <configuration>
+					<parameters>true</parameters>
                     <source>25</source>
                     <target>25</target>
                     <annotationProcessorPaths>
