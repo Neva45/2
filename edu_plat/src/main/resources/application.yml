@@ -4,9 +4,9 @@ spring:
     
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/edu_platform
-    username: postgres
-    password: 12345
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -16,7 +16,8 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-    show-sql: false
+        generate_statistics: true
+    show-sql: true
     open-in-view: false
 
   flyway:
@@ -36,6 +37,7 @@ logging:
   level:
     root: INFO
     edu.platform: DEBUG
+    org.hibernate.stat: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
