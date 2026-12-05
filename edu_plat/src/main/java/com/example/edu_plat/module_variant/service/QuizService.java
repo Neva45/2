@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.core.instrument.MeterRegistry;
 
 import java.util.List;
 import java.util.Map;
@@ -30,15 +31,18 @@ public class QuizService {
     private final QuizAttemptRepository quizAttemptRepository;
     private final CatalogModuleApi catalogModuleApi;
     private final UserModuleApi userModuleApi;
+    private final MeterRegistry meterRegistry;
 
     public QuizService(QuizRepository quizRepository,
                        QuizAttemptRepository quizAttemptRepository,
                        CatalogModuleApi catalogModuleApi,
-                       UserModuleApi userModuleApi) {
+                       UserModuleApi userModuleApi,
+                       MeterRegistry meterRegistry) {
         this.quizRepository = quizRepository;
         this.quizAttemptRepository = quizAttemptRepository;
         this.catalogModuleApi = catalogModuleApi;
         this.userModuleApi = userModuleApi;
+        this.meterRegistry = meterRegistry;
     }
 
     @Transactional
@@ -107,8 +111,13 @@ public class QuizService {
         attempt.setPassed(passed);
         quizAttemptRepository.save(attempt);
 
+        String resultTag = passed ? "PASSED" : "FAILED";
+        meterRegistry.counter("variant_quiz_attempts_total", "result", resultTag).increment();
+        // -------------------------
+
         log.info("Quiz {} submitted: {}/{} correct, passingScore={}, passed={}", 
                 quizId, correctCount, total, passingScore, passed);
+
         return new QuizResultResponse(total, correctCount, passed);
     }
 
